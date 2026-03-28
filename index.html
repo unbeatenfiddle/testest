@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchplay Beverage Manager</title>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f1f5f9;color:#0f172a;min-height:100vh;display:flex;flex-direction:column;}
+a,button{cursor:pointer;}
+/* NAV */
+#top-nav{background:#1e293b;color:#fff;display:flex;align-items:center;padding:0 24px;height:56px;flex-shrink:0;gap:32px;z-index:100;}
+.nav-brand{font-size:18px;font-weight:700;letter-spacing:0.5px;color:#f8fafc;white-space:nowrap;}
+.nav-brand span{color:#60a5fa;}
+.nav-links{display:flex;gap:4px;}
+.nav-btn{background:none;border:none;color:#94a3b8;padding:8px 14px;border-radius:6px;font-size:14px;font-weight:500;transition:all .15s;}
+.nav-btn:hover{color:#f1f5f9;background:rgba(255,255,255,.08);}
+.nav-btn.active{color:#f1f5f9;background:rgba(255,255,255,.12);}
+/* CONTENT */
+#content{flex:1;padding:24px;max-width:1400px;width:100%;margin:0 auto;}
+/* CARDS */
+.card{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+.stat-card{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.stat-card .label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:8px;}
+.stat-card .value{font-size:26px;font-weight:700;margin-bottom:4px;}
+.stat-card .sub{font-size:12px;color:#64748b;}
+.stat-card .target-line{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;}
+.stat-card.over-target{border-left:4px solid #ef4444;}
+.stat-card.at-target{border-left:4px solid #22c55e;}
+.stat-card.no-data{border-left:4px solid #94a3b8;}
+/* SECTION HEADER */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.section-title{font-size:20px;font-weight:700;color:#0f172a;}
+.section-sub{font-size:14px;color:#64748b;margin-top:2px;}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:13px;font-weight:500;border:none;transition:all .15s;white-space:nowrap;}
+.btn-primary{background:#3b82f6;color:#fff;}.btn-primary:hover{background:#2563eb;}
+.btn-danger{background:#ef4444;color:#fff;}.btn-danger:hover{background:#dc2626;}
+.btn-ghost{background:transparent;color:#475569;border:1px solid #e2e8f0;}.btn-ghost:hover{background:#f8fafc;border-color:#cbd5e1;}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-warning{background:#eab308;color:#fff;}.btn-warning:hover{background:#ca8a04;}
+.btn-success{background:#22c55e;color:#fff;}.btn-success:hover{background:#16a34a;}
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+.badge-active{background:#dcfce7;color:#15803d;}
+.badge-draft{background:#fef9c3;color:#854d0e;}
+.badge-86d{background:#fee2e2;color:#b91c1c;}
+/* ALERT */
+.alert{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-left:4px solid #eab308;border-radius:8px;padding:14px 18px;margin-bottom:20px;cursor:pointer;}
+.alert:hover{background:#fffbeb;}
+.alert-text{flex:1;}
+.alert-title{font-size:14px;font-weight:600;}
+.alert-sub{font-size:12px;color:#64748b;}
+/* FILTERS */
+.filters-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+.filters-bar select,.filters-bar input{border:1px solid #e2e8f0;border-radius:7px;padding:6px 10px;font-size:13px;background:#fff;color:#0f172a;outline:none;}
+.filters-bar select:focus,.filters-bar input:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.15);}
+/* TABLES */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead{background:#f8fafc;}
+th{padding:9px 12px;text-align:left;font-weight:600;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid #e2e8f0;white-space:nowrap;user-select:none;}
+th.sortable{cursor:pointer;}
+th.sortable:hover{background:#f1f5f9;color:#0f172a;}
+th .sort-icon{margin-left:4px;opacity:.5;}
+th.sort-asc .sort-icon::after{content:'↑';}
+th.sort-desc .sort-icon::after{content:'↓';}
+td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f8fafc;}
+.td-name{font-weight:500;}
+.td-muted{color:#64748b;}
+/* POUR COST COLOR CODING */
+.pc-good{color:#15803d;font-weight:600;}
+.pc-warn{color:#854d0e;font-weight:600;}
+.pc-bad{color:#b91c1c;font-weight:600;}
+.pc-na{color:#94a3b8;}
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:48px 24px;color:#64748b;}
+.empty-state h3{font-size:16px;font-weight:600;color:#374151;margin-bottom:8px;}
+.empty-state p{font-size:14px;}
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto;}
+#modal-overlay.hidden{display:none;}
+#modal-box{background:#fff;border-radius:12px;width:100%;max-width:700px;box-shadow:0 20px 60px rgba(0,0,0,.3);margin:auto;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid #e2e8f0;}
+.modal-title{font-size:18px;font-weight:700;}
+.modal-close{background:none;border:none;font-size:20px;color:#94a3b8;line-height:1;padding:4px;}
+.modal-close:hover{color:#374151;}
+.modal-body{padding:20px 24px;max-height:70vh;overflow-y:auto;}
+.modal-footer{padding:16px 24px;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;}
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.form-row.single{grid-template-columns:1fr;}
+.form-row.thirds{grid-template-columns:1fr 1fr 1fr;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group label{font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.4px;}
+.form-group input,.form-group select,.form-group textarea{border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;font-size:14px;color:#0f172a;outline:none;width:100%;background:#fff;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.15);}
+.form-group textarea{resize:vertical;min-height:70px;}
+.form-section{border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin-bottom:14px;background:#f8fafc;}
+.form-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin-bottom:12px;}
+.live-preview{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px;margin-top:12px;font-size:13px;}
+.live-preview-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.live-preview-row:last-child{margin-bottom:0;}
+.live-preview-label{color:#374151;font-weight:500;}
+.live-preview-value{font-weight:700;}
+/* INGREDIENT ROWS */
+.ingredient-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.ingredient-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto auto;gap:8px;align-items:center;}
+.ingredient-row input{padding:6px 8px;font-size:13px;border:1px solid #e2e8f0;border-radius:6px;width:100%;}
+.ingredient-line-cost{font-size:12px;font-weight:600;color:#475569;text-align:right;min-width:60px;}
+.ingredient-del-btn{background:none;border:none;color:#94a3b8;font-size:16px;padding:4px;}
+.ingredient-del-btn:hover{color:#ef4444;}
+.ingredient-header{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto auto;gap:8px;margin-bottom:4px;}
+.ingredient-header span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;}
+/* SETTINGS */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.settings-section{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:20px;}
+.settings-section h3{font-size:15px;font-weight:700;margin-bottom:14px;color:#0f172a;}
+.target-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.target-row label{font-size:13px;font-weight:500;color:#374151;}
+.target-row input{width:90px;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;font-size:13px;text-align:right;}
+/* LAST UPDATED */
+.last-updated{font-size:12px;color:#94a3b8;margin-top:16px;}
+/* TOGGLE BUTTONS */
+.toggle-group{display:flex;gap:0;border:1px solid #e2e8f0;border-radius:7px;overflow:hidden;width:fit-content;}
+.toggle-btn{background:#f8fafc;border:none;padding:6px 14px;font-size:12px;font-weight:600;color:#64748b;transition:all .15s;}
+.toggle-btn.active{background:#3b82f6;color:#fff;}
+.toggle-btn:hover:not(.active){background:#f1f5f9;}
+/* TARGETS MODAL */
+.targets-modal{max-width:400px;}
+/* RESPONSIVE TABLE NOTES */
+.price-pair{display:flex;flex-direction:column;gap:1px;}
+.price-pair .price-main{font-weight:500;}
+.price-pair .price-sub{font-size:11px;color:#94a3b8;}
+</style>
+</head>
+<body>
+<nav id="top-nav">
+  <div class="nav-brand">Match<span>play</span></div>
+  <div class="nav-links">
+    <button class="nav-btn" data-nav="dashboard">Dashboard</button>
+    <button class="nav-btn" data-nav="menu">Menu Manager</button>
+    <button class="nav-btn" data-nav="cost">Cost Analysis</button>
+    <button class="nav-btn" data-nav="settings">Settings</button>
+  </div>
+</nav>
+<main id="content"></main>
+<div id="modal-overlay" class="hidden">
+  <div id="modal-box">
+    <div id="modal-inner"></div>
+  </div>
+</div>
+<script>
+// ─── CONSTANTS ──────────────────────────────────────────────────────────────
+const CATEGORIES = ['DRAFT','BOTTLE_CAN','COCKTAIL','MOCKTAIL','WINE'];
+const CATEGORY_LABELS = {DRAFT:'Draft',BOTTLE_CAN:'Bottle/Can',COCKTAIL:'Cocktail',MOCKTAIL:'Mocktail',WINE:'Wine'};
+const STATUSES = ['ACTIVE','DRAFT','86D'];
+const KEG_SIZES = [{v:15.5,l:'15.5 gal (Half Barrel)'},{v:13.2,l:'13.2 gal (Slim Qtr)'},{v:7.75,l:'7.75 gal (Quarter Barrel)'},{v:5.16,l:'5.16 gal (Sixth Barrel)'},{v:5.0,l:'5.0 gal (Corny/Homebrew)'}];
+
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+function getProducts(){return JSON.parse(localStorage.getItem('mbm_products')||'[]');}
+function saveProducts(products){localStorage.setItem('mbm_products',JSON.stringify(products));localStorage.setItem('mbm_last_updated',new Date().toISOString());}
+function getSettings(){
+  const def={targets:{DRAFT:.20,BOTTLE_CAN:.25,COCKTAIL:.20,MOCKTAIL:.20,WINE_GLASS:.25,WINE_BOTTLE:.35},pour_sizes:{draft_oz:16,wine_glass_oz:6}};
+  try{const s=JSON.parse(localStorage.getItem('mbm_settings'));return s?{...def,...s,targets:{...def.targets,...(s.targets||{})},pour_sizes:{...def.pour_sizes,...(s.pour_sizes||{})}}:def;}catch{return def;}
+}
+function saveSettings(s){localStorage.setItem('mbm_settings',JSON.stringify(s));}
+function getLastUpdated(){return localStorage.getItem('mbm_last_updated');}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function genId(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16)});}
+function fmt$( n){return n==null?'—':'$'+Number(n).toFixed(2);}
+function fmtPct(n){return n==null?'—':(n*100).toFixed(1)+'%';}
+function fmtDelta(n){if(n==null)return'—';const s=(n*100).toFixed(1);return(n>=0?'+':'')+s+'%';}
+function pcClass(pct,target){if(pct==null||target==null)return'pc-na';if(pct<=target)return'pc-good';if(pct<=target+.05)return'pc-warn';return'pc-bad';}
+function fmtDate(iso){if(!iso)return'Never';const d=new Date(iso);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ─── CALCULATIONS ─────────────────────────────────────────────────────────────
+function getDraftCostPerOz(cd){
+  if(!cd||!cd.keg_cost||!cd.keg_size_gallons)return null;
+  return cd.keg_cost/(cd.keg_size_gallons*128);
+}
+function getEachCost(cd){
+  if(!cd)return null;
+  if(cd.purchase_unit==='EACH')return cd.each_cost||null;
+  if(cd.case_cost&&cd.units_per_case)return cd.case_cost/cd.units_per_case;
+  return null;
+}
+function getWineBottleCost(cd){
+  if(!cd)return null;
+  if(cd.purchase_unit==='EACH')return cd.bottle_cost||null;
+  if(cd.case_cost&&cd.units_per_case)return cd.case_cost/cd.units_per_case;
+  return null;
+}
+function getWineCostPerGlass(cd,pourOz){
+  const bc=getWineBottleCost(cd);
+  if(!bc||!pourOz)return null;
+  return(bc/(750/29.5735))*pourOz;
+}
+function getCocktailTotalCost(cd){
+  if(!cd||!cd.ingredients||!cd.ingredients.length)return null;
+  let total=0;
+  for(const ing of cd.ingredients){
+    if(!ing.bottle_cost||!ing.quantity_oz||!ing.bottle_size_ml)continue;
+    const costPerOz=ing.bottle_cost/(ing.bottle_size_ml/29.5735);
+    total+=costPerOz*ing.quantity_oz;
+  }
+  return total||null;
+}
+function getIngredientLineCost(ing){
+  if(!ing.bottle_cost||!ing.quantity_oz||!ing.bottle_size_ml)return null;
+  return(ing.bottle_cost/(ing.bottle_size_ml/29.5735))*ing.quantity_oz;
+}
+
+function calcPourCosts(product){
+  const cd=product.cost_data;
+  const p=product.pricing;
+  const settings=getSettings();
+  let glass=null,bottle=null,glassTarget=null,bottleTarget=null;
+  const targets=settings.targets;
+
+  if(product.category==='DRAFT'){
+    const cpo=getDraftCostPerOz(cd);
+    if(cpo&&p.price_glass)glass=cpo*16/p.price_glass;
+    if(cpo&&p.price_bottle)bottle=cpo*20/p.price_bottle;
+    glassTarget=targets.DRAFT; bottleTarget=targets.DRAFT;
+  } else if(product.category==='BOTTLE_CAN'){
+    const ec=getEachCost(cd);
+    if(ec&&p.price_bottle)bottle=ec/p.price_bottle;
+    bottleTarget=targets.BOTTLE_CAN;
+  } else if(product.category==='COCKTAIL'||product.category==='MOCKTAIL'){
+    const tc=getCocktailTotalCost(cd);
+    if(tc&&p.price_bottle)bottle=tc/p.price_bottle;
+    bottleTarget=product.category==='COCKTAIL'?targets.COCKTAIL:targets.MOCKTAIL;
+  } else if(product.category==='WINE'){
+    const poz=settings.pour_sizes.wine_glass_oz||6;
+    const cpg=getWineCostPerGlass(cd,poz);
+    const bc=getWineBottleCost(cd);
+    if(cpg&&p.price_glass)glass=cpg/p.price_glass;
+    if(bc&&p.price_bottle)bottle=bc/p.price_bottle;
+    glassTarget=targets.WINE_GLASS; bottleTarget=targets.WINE_BOTTLE;
+  }
+  return{glass,bottle,glassTarget,bottleTarget};
+}
+
+function hasCostData(product){
+  const cd=product.cost_data;
+  if(!cd)return false;
+  switch(product.category){
+    case'DRAFT':return!!(cd.keg_cost&&cd.keg_size_gallons);
+    case'BOTTLE_CAN':return!!getEachCost(cd);
+    case'WINE':return!!getWineBottleCost(cd);
+    case'COCKTAIL':case'MOCKTAIL':
+      return!!(cd.ingredients&&cd.ingredients.length>0&&cd.ingredients.some(i=>i.bottle_cost&&i.quantity_oz&&i.bottle_size_ml));
+    default:return false;
+  }
+}
+
+// ─── APP STATE ────────────────────────────────────────────────────────────────
+const App={
+  screen:'dashboard',
+  menuFilter:{category:'',status:'',subcategory:''},
+  menuSort:{col:'name',dir:'asc'},
+  costFilter:{category:''},
+  costSort:{col:'pour_cost_pct',dir:'desc'},
+  editor:null, // {productId:null|id, formData:{...}}
+  targetsModal:false,
+};
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function navigate(screen){
+  App.screen=screen;
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active',b.dataset.nav===screen);
+  });
+  renderScreen();
+}
+function renderScreen(){
+  const el=document.getElementById('content');
+  switch(App.screen){
+    case'dashboard':el.innerHTML=buildDashboard();break;
+    case'menu':el.innerHTML=buildMenuManager();break;
+    case'cost':el.innerHTML=buildCostAnalysis();break;
+    case'settings':el.innerHTML=buildSettings();break;
+  }
+  if(typeof lucide!=='undefined')lucide.createIcons();
+  attachScreenEvents();
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function buildDashboard(){
+  const products=getProducts();
+  const settings=getSettings();
+  const targets=settings.targets;
+  const active=products.filter(p=>p.status==='ACTIVE');
+  const missingCost=active.filter(p=>!hasCostData(p));
+  const lastUpdated=getLastUpdated();
+
+  // Category summary
+  const categories=[
+    {key:'DRAFT',label:'Draft',targetKey:'DRAFT'},
+    {key:'BOTTLE_CAN',label:'Bottle / Can',targetKey:'BOTTLE_CAN'},
+    {key:'COCKTAIL',label:'Cocktails',targetKey:'COCKTAIL'},
+    {key:'MOCKTAIL',label:'Mocktails',targetKey:'MOCKTAIL'},
+    {key:'WINE_GLASS',label:'Wine (Glass)',targetKey:'WINE_GLASS'},
+    {key:'WINE_BOTTLE',label:'Wine (Bottle)',targetKey:'WINE_BOTTLE'},
+  ];
+
+  let cards='';
+  for(const cat of categories){
+    const target=targets[cat.key]||0;
+    let items=[];
+    let pcValues=[];
+
+    if(cat.key==='WINE_GLASS'){
+      items=active.filter(p=>p.category==='WINE'&&p.pricing.price_glass);
+      for(const p of items){const pc=calcPourCosts(p);if(pc.glass!=null)pcValues.push(pc.glass);}
+    } else if(cat.key==='WINE_BOTTLE'){
+      items=active.filter(p=>p.category==='WINE'&&p.pricing.price_bottle);
+      for(const p of items){const pc=calcPourCosts(p);if(pc.bottle!=null)pcValues.push(pc.bottle);}
+    } else {
+      items=active.filter(p=>p.category===cat.key);
+      for(const p of items){
+        const pc=calcPourCosts(p);
+        if(pc.glass!=null)pcValues.push(pc.glass);
+        if(pc.bottle!=null&&p.category!=='DRAFT')pcValues.push(pc.bottle);
+        if(pc.bottle!=null&&p.category==='DRAFT')pcValues.push(pc.bottle);
+      }
+    }
+
+    const avg=pcValues.length?pcValues.reduce((a,b)=>a+b,0)/pcValues.length:null;
+    const isOver=avg!=null&&avg>target;
+    const cardClass=avg==null?'no-data':isOver?'over-target':'at-target';
+    const indicator=avg==null?'<span style="color:#94a3b8">No data</span>':
+      isOver?`<span style="color:#ef4444">▲ ${fmtDelta(avg-target)} over</span>`
+            :`<span style="color:#22c55e">✓ ${fmtDelta(avg-target)} under</span>`;
+
+    cards+=`<div class="stat-card ${cardClass}" style="cursor:pointer" data-dash-nav="${cat.key==='WINE_GLASS'||cat.key==='WINE_BOTTLE'?'WINE':cat.key}">
+      <div class="label">${cat.label}</div>
+      <div class="value">${avg==null?'—':fmtPct(avg)}</div>
+      <div class="target-line"><span style="color:#64748b">Target: ${fmtPct(target)}</span></div>
+      <div class="target-line">${indicator}</div>
+      <div class="sub">${items.length} active item${items.length!==1?'s':''}</div>
+    </div>`;
+  }
+
+  let alertHtml='';
+  if(missingCost.length>0){
+    alertHtml=`<div class="alert" id="missing-cost-alert">
+      <i data-lucide="alert-triangle" style="color:#eab308;flex-shrink:0"></i>
+      <div class="alert-text">
+        <div class="alert-title">${missingCost.length} active item${missingCost.length!==1?'s':''} missing cost data</div>
+        <div class="alert-sub">Click to view items — add cost data to get accurate pour cost tracking</div>
+      </div>
+      <i data-lucide="arrow-right" style="color:#64748b"></i>
+    </div>`;
+  }
+
+  return`<div>
+    <div class="section-header">
+      <div><div class="section-title">Dashboard</div><div class="section-sub">Beverage program overview for Matchplay</div></div>
+    </div>
+    ${alertHtml}
+    <div class="card-grid">${cards}</div>
+    <div class="last-updated">Last updated: ${fmtDate(lastUpdated)}</div>
+  </div>`;
+}
+
+// ─── MENU MANAGER ─────────────────────────────────────────────────────────────
+function buildMenuManager(){
+  const products=getProducts();
+  const settings=getSettings();
+  const f=App.menuFilter;
+  const s=App.menuSort;
+
+  // Subcategories
+  const allSubs=[...new Set(products.map(p=>p.subcategory).filter(Boolean))].sort();
+
+  let filtered=products;
+  if(f.category)filtered=filtered.filter(p=>p.category===f.category);
+  if(f.status)filtered=filtered.filter(p=>p.status===f.status);
+  if(f.subcategory)filtered=filtered.filter(p=>p.subcategory===f.subcategory);
+  if(f.missingCostOnly)filtered=filtered.filter(p=>p.status==='ACTIVE'&&!hasCostData(p));
+
+  // Sort
+  filtered.sort((a,b)=>{
+    let av,bv;
+    const d=s.dir==='asc'?1:-1;
+    if(s.col==='name'){av=a.name.toLowerCase();bv=b.name.toLowerCase();}
+    else if(s.col==='category'){av=a.category;bv=b.category;}
+    else if(s.col==='price'){av=a.pricing.price_glass||a.pricing.price_bottle||0;bv=b.pricing.price_glass||b.pricing.price_bottle||0;}
+    else if(s.col==='pour_cost'){
+      const pc_a=calcPourCosts(a);const pc_b=calcPourCosts(b);
+      av=pc_a.glass??pc_a.bottle??-1;bv=pc_b.glass??pc_b.bottle??-1;
+    } else{av=a.name.toLowerCase();bv=b.name.toLowerCase();}
+    return av<bv?-d:av>bv?d:0;
+  });
+
+  function sortHdr(col,label){
+    const active=s.col===col;
+    const cls=active?(s.dir==='asc'?'sort-asc':'sort-desc'):'';
+    return`<th class="sortable ${cls}" data-sort="${col}">${label}<span class="sort-icon"></span></th>`;
+  }
+
+  let rows='';
+  if(!filtered.length){
+    rows=`<tr><td colspan="7"><div class="empty-state"><h3>No items found</h3><p>Try adjusting your filters or add a new item.</p></div></td></tr>`;
+  } else {
+    for(const p of filtered){
+      const pc=calcPourCosts(p);
+      const targets=settings.targets;
+
+      let priceHtml='';
+      if(p.category==='DRAFT'){
+        priceHtml=`<div class="price-pair"><span class="price-main">${fmt$(p.pricing.price_glass)}/16oz</span><span class="price-sub">${fmt$(p.pricing.price_bottle)}/20oz</span></div>`;
+      } else if(p.category==='WINE'&&p.pricing.price_glass){
+        priceHtml=`<div class="price-pair"><span class="price-main">${fmt$(p.pricing.price_glass)} glass</span><span class="price-sub">${fmt$(p.pricing.price_bottle)} btl</span></div>`;
+      } else {
+        priceHtml=fmt$(p.pricing.price_bottle);
+      }
+
+      let pcHtml='';
+      if(p.category==='DRAFT'&&(pc.glass!=null||pc.bottle!=null)){
+        pcHtml=`<div class="price-pair">
+          ${pc.glass!=null?`<span class="price-main ${pcClass(pc.glass,targets.DRAFT)}">${fmtPct(pc.glass)}</span>`:''}
+          ${pc.bottle!=null?`<span class="price-sub ${pcClass(pc.bottle,targets.DRAFT)}">${fmtPct(pc.bottle)}</span>`:''}
+        </div>`;
+      } else if(p.category==='WINE'&&(pc.glass!=null||pc.bottle!=null)){
+        const gt=targets.WINE_GLASS,bt=targets.WINE_BOTTLE;
+        pcHtml=`<div class="price-pair">
+          ${pc.glass!=null?`<span class="price-main ${pcClass(pc.glass,gt)}">${fmtPct(pc.glass)}</span>`:''}
+          ${pc.bottle!=null?`<span class="price-sub ${pcClass(pc.bottle,bt)}">${fmtPct(pc.bottle)}</span>`:''}
+        </div>`;
+      } else if(pc.bottle!=null){
+        const cat_target=p.category==='BOTTLE_CAN'?targets.BOTTLE_CAN:p.category==='COCKTAIL'?targets.COCKTAIL:targets.MOCKTAIL;
+        pcHtml=`<span class="${pcClass(pc.bottle,cat_target)}">${fmtPct(pc.bottle)}</span>`;
+      } else {
+        pcHtml=`<span class="pc-na">—</span>`;
+      }
+
+      const badgeCls=p.status==='ACTIVE'?'badge-active':p.status==='DRAFT'?'badge-draft':'badge-86d';
+      const actionBtn=p.status==='86D'
+        ?`<button class="btn btn-sm btn-success" data-action="activate" data-id="${p.id}">Activate</button>`
+        :`<button class="btn btn-sm btn-warning" data-action="eighty-six" data-id="${p.id}">86</button>`;
+
+      rows+=`<tr>
+        <td class="td-name">${esc(p.name)}</td>
+        <td class="td-muted">${CATEGORY_LABELS[p.category]||p.category}</td>
+        <td class="td-muted">${esc(p.subcategory||'')}</td>
+        <td>${priceHtml}</td>
+        <td>${pcHtml}</td>
+        <td><span class="badge ${badgeCls}">${p.status}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-sm btn-ghost" data-action="edit" data-id="${p.id}">Edit</button>
+          ${actionBtn}
+        </td>
+      </tr>`;
+    }
+  }
+
+  const catOptions=CATEGORIES.map(c=>`<option value="${c}" ${f.category===c?'selected':''}>${CATEGORY_LABELS[c]}</option>`).join('');
+  const subOptions=allSubs.map(s=>`<option value="${s}" ${f.subcategory===s?'selected':''}>${s}</option>`).join('');
+
+  return`<div>
+    <div class="section-header">
+      <div><div class="section-title">Menu Manager</div><div class="section-sub">${products.length} total items</div></div>
+      <button class="btn btn-primary" data-action="new-item"><i data-lucide="plus" style="width:14px;height:14px"></i> Add Item</button>
+    </div>
+    <div class="filters-bar">
+      <select id="filter-category"><option value="">All Categories</option>${catOptions}</select>
+      <select id="filter-status">
+        <option value="" ${!f.status?'selected':''}>All Statuses</option>
+        <option value="ACTIVE" ${f.status==='ACTIVE'?'selected':''}>Active</option>
+        <option value="DRAFT" ${f.status==='DRAFT'?'selected':''}>Draft</option>
+        <option value="86D" ${f.status==='86D'?'selected':''}>86D</option>
+      </select>
+      <select id="filter-subcategory"><option value="">All Subcategories</option>${subOptions}</select>
+      ${f.missingCostOnly?`<button class="btn btn-sm btn-ghost" id="clear-missing-filter">✕ Missing Cost Filter</button>`:''}
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            ${sortHdr('name','Name')}
+            ${sortHdr('category','Category')}
+            <th>Subcategory</th>
+            ${sortHdr('price','Price')}
+            ${sortHdr('pour_cost','Pour Cost %')}
+            <th>Status</th>
+            <th>Actions</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── ITEM EDITOR MODAL ────────────────────────────────────────────────────────
+function openItemEditor(productId){
+  const products=getProducts();
+  let formData;
+  if(productId){
+    const p=products.find(x=>x.id===productId);
+    if(!p)return;
+    formData=JSON.parse(JSON.stringify(p));
+  } else {
+    formData={id:genId(),name:'',category:'DRAFT',subcategory:'',producer:'',region:'',vintage:'',status:'DRAFT',menu_notes:'',pricing:{price_glass:null,price_bottle:null,price_bottle_label:'Bottle'},cost_data:{purchase_unit:'KEG',keg_size_gallons:15.5,keg_cost:null,pour_size_oz:16}};
+  }
+  App.editor={productId,formData};
+  renderEditorModal();
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function closeItemEditor(){
+  App.editor=null;
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+function renderEditorModal(){
+  const{productId,formData:p}=App.editor;
+  const title=productId?`Edit: ${esc(p.name||'Item')}`:'Add New Item';
+  document.getElementById('modal-inner').innerHTML=`
+    <div class="modal-header">
+      <div class="modal-title">${title}</div>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body" id="editor-body">${buildEditorBody(p)}</div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="editor-cancel">Cancel</button>
+      <button class="btn btn-primary" id="editor-save">Save Item</button>
+    </div>`;
+  if(typeof lucide!=='undefined')lucide.createIcons();
+  attachEditorEvents();
+}
+
+function buildEditorBody(p){
+  const catOptions=CATEGORIES.map(c=>`<option value="${c}" ${p.category===c?'selected':''}>${CATEGORY_LABELS[c]}</option>`).join('');
+  const statusOptions=STATUSES.map(s=>`<option value="${s}" ${p.status===s?'selected':''}>${s}</option>`).join('');
+
+  const pricingSection=buildPricingSection(p);
+  const costSection=buildCostSection(p);
+
+  return`
+    <div class="form-section">
+      <div class="form-section-title">Basic Info</div>
+      <div class="form-row">
+        <div class="form-group"><label>Name *</label><input id="f-name" value="${esc(p.name)}" placeholder="Item name"></div>
+        <div class="form-group"><label>Category *</label><select id="f-category">${catOptions}</select></div>
+      </div>
+      <div class="form-row thirds">
+        <div class="form-group"><label>Subcategory</label><input id="f-subcategory" value="${esc(p.subcategory||'')}"></div>
+        <div class="form-group"><label>Producer</label><input id="f-producer" value="${esc(p.producer||'')}"></div>
+        <div class="form-group"><label>Region</label><input id="f-region" value="${esc(p.region||'')}"></div>
+      </div>
+      <div class="form-row">
+        ${p.category==='WINE'?`<div class="form-group"><label>Vintage</label><input id="f-vintage" value="${esc(p.vintage||'')}" placeholder="e.g. 2021"></div>`:'<div></div>'}
+        <div class="form-group"><label>Status</label><select id="f-status">${statusOptions}</select></div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group"><label>Menu Notes</label><textarea id="f-menu-notes">${esc(p.menu_notes||'')}</textarea></div>
+      </div>
+    </div>
+    ${pricingSection}
+    ${costSection}`;
+}
+
+function buildPricingSection(p){
+  let fields='';
+  if(p.category==='DRAFT'){
+    fields=`<div class="form-row">
+      <div class="form-group"><label>16oz Price ($)</label><input id="f-price-glass" type="number" min="0" step="0.01" value="${p.pricing.price_glass||''}"></div>
+      <div class="form-group"><label>20oz Price ($)</label><input id="f-price-bottle" type="number" min="0" step="0.01" value="${p.pricing.price_bottle||''}"></div>
+    </div>`;
+  } else if(p.category==='WINE'){
+    fields=`<div class="form-row">
+      <div class="form-group"><label>Glass Price ($)</label><input id="f-price-glass" type="number" min="0" step="0.01" value="${p.pricing.price_glass||''}"></div>
+      <div class="form-group"><label>Bottle Price ($)</label><input id="f-price-bottle" type="number" min="0" step="0.01" value="${p.pricing.price_bottle||''}"></div>
+    </div>`;
+  } else {
+    const lbl=p.pricing.price_bottle_label||'Bottle';
+    fields=`<div class="form-row">
+      <div class="form-group"><label>Price Label</label><input id="f-price-label" value="${esc(lbl)}" placeholder="Bottle, Can, 12oz..."></div>
+      <div class="form-group"><label>Price ($)</label><input id="f-price-bottle" type="number" min="0" step="0.01" value="${p.pricing.price_bottle||''}"></div>
+    </div>`;
+  }
+  return`<div class="form-section"><div class="form-section-title">Pricing</div>${fields}</div>`;
+}
+
+function buildCostSection(p){
+  let inner='';
+  const cd=p.cost_data||{};
+
+  if(p.category==='DRAFT'){
+    const kegSzOpts=KEG_SIZES.map(k=>`<option value="${k.v}" ${(cd.keg_size_gallons||15.5)==k.v?'selected':''}>${k.l}</option>`).join('');
+    inner=`<div class="form-row">
+      <div class="form-group"><label>Keg Size</label><select id="f-keg-size">${kegSzOpts}</select></div>
+      <div class="form-group"><label>Keg Cost ($)</label><input id="f-keg-cost" type="number" min="0" step="0.01" value="${cd.keg_cost||''}"></div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label>Pour Size (oz) — for glass calc</label><input id="f-pour-size" type="number" min="1" max="32" step="0.5" value="${cd.pour_size_oz||16}"></div>
+    </div>
+    <div id="cost-preview"></div>`;
+  } else if(p.category==='BOTTLE_CAN'){
+    const isCaseMode=(cd.purchase_unit||'CASE')==='CASE';
+    const ec=isCaseMode&&cd.case_cost&&cd.units_per_case?(cd.case_cost/cd.units_per_case).toFixed(2):'';
+    inner=`<div style="margin-bottom:12px">
+      <div class="toggle-group">
+        <button class="toggle-btn ${isCaseMode?'active':''}" data-unit-mode="CASE">By Case</button>
+        <button class="toggle-btn ${!isCaseMode?'active':''}" data-unit-mode="EACH">By Each</button>
+      </div>
+    </div>
+    <div id="unit-fields">
+    ${isCaseMode?`<div class="form-row">
+      <div class="form-group"><label>Case Cost ($)</label><input id="f-case-cost" type="number" min="0" step="0.01" value="${cd.case_cost||''}"></div>
+      <div class="form-group"><label>Units per Case</label><input id="f-units-per-case" type="number" min="1" step="1" value="${cd.units_per_case||''}"></div>
+    </div>
+    <div class="form-row single"><div class="form-group"><label>Each Cost (calculated)</label><input id="f-each-cost-calc" type="text" readonly value="${ec?'$'+ec:''}" style="background:#f8fafc;color:#64748b"></div></div>`
+    :`<div class="form-row single"><div class="form-group"><label>Each / Unit Cost ($)</label><input id="f-each-cost" type="number" min="0" step="0.01" value="${cd.each_cost||''}"></div></div>`}
+    </div>
+    <div id="cost-preview"></div>`;
+  } else if(p.category==='WINE'){
+    const isCaseMode=(cd.purchase_unit||'CASE')==='CASE';
+    const settings=getSettings();
+    inner=`<div style="margin-bottom:12px">
+      <div class="toggle-group">
+        <button class="toggle-btn ${isCaseMode?'active':''}" data-unit-mode="CASE">By Case</button>
+        <button class="toggle-btn ${!isCaseMode?'active':''}" data-unit-mode="EACH">By Bottle</button>
+      </div>
+    </div>
+    <div id="unit-fields">
+    ${isCaseMode?`<div class="form-row">
+      <div class="form-group"><label>Case Cost ($)</label><input id="f-case-cost" type="number" min="0" step="0.01" value="${cd.case_cost||''}"></div>
+      <div class="form-group"><label>Bottles per Case</label><input id="f-units-per-case" type="number" min="1" step="1" value="${cd.units_per_case||12}"></div>
+    </div>`
+    :`<div class="form-row single"><div class="form-group"><label>Bottle Cost ($)</label><input id="f-bottle-cost" type="number" min="0" step="0.01" value="${cd.bottle_cost||''}"></div></div>`}
+    </div>
+    <div class="form-row single" style="margin-top:12px">
+      <div class="form-group"><label>Glass Pour Size (oz)</label><input id="f-wine-pour-size" type="number" min="1" max="16" step="0.5" value="${cd.pour_size_oz||settings.pour_sizes.wine_glass_oz||6}"></div>
+    </div>
+    <div id="cost-preview"></div>`;
+  } else if(p.category==='COCKTAIL'||p.category==='MOCKTAIL'){
+    const ings=cd.ingredients||[];
+    inner=`<div class="form-row single" style="margin-bottom:6px">
+      <div class="ingredient-header">
+        <span>Ingredient</span><span>Qty (oz)</span><span>Btl Size (ml)</span><span>Btl Cost ($)</span><span>Line $</span><span></span>
+      </div>
+    </div>
+    <div class="ingredient-list" id="ingredient-list">${ings.map((ing,i)=>buildIngRow(ing,i)).join('')}</div>
+    <button class="btn btn-ghost btn-sm" id="add-ingredient-btn" style="margin-bottom:12px"><i data-lucide="plus" style="width:12px;height:12px"></i> Add Ingredient</button>
+    <div id="cost-preview"></div>`;
+  }
+
+  return`<div class="form-section"><div class="form-section-title">Cost Data</div>${inner}</div>`;
+}
+
+function buildIngRow(ing,idx){
+  const lc=getIngredientLineCost(ing);
+  return`<div class="ingredient-row" data-ing-idx="${idx}">
+    <input type="text" class="ing-field" data-ing-field="ingredient_name" data-ing-idx="${idx}" value="${esc(ing.ingredient_name||'')}" placeholder="Ingredient name">
+    <input type="number" min="0" step="0.25" class="ing-field" data-ing-field="quantity_oz" data-ing-idx="${idx}" value="${ing.quantity_oz||''}">
+    <input type="number" min="0" step="1" class="ing-field" data-ing-field="bottle_size_ml" data-ing-idx="${idx}" value="${ing.bottle_size_ml||750}">
+    <input type="number" min="0" step="0.01" class="ing-field" data-ing-field="bottle_cost" data-ing-idx="${idx}" value="${ing.bottle_cost||''}">
+    <span class="ingredient-line-cost" id="ing-lc-${idx}">${lc!=null?'$'+lc.toFixed(2):'—'}</span>
+    <button class="ingredient-del-btn" data-action="del-ingredient" data-ing-idx="${idx}">✕</button>
+  </div>`;
+}
+
+function updateLivePreview(){
+  if(!App.editor)return;
+  const p=App.editor.formData;
+  const cd=p.cost_data||{};
+  const pr=p.pricing||{};
+  const settings=getSettings();
+  const targets=settings.targets;
+  let html='';
+
+  if(p.category==='DRAFT'){
+    const cpo=getDraftCostPerOz(cd);
+    const por=parseFloat(document.getElementById('f-pour-size')?.value)||16;
+    const c16=cpo?cpo*16:null;
+    const c20=cpo?cpo*20:null;
+    const pg=parseFloat(pr.price_glass)||null;
+    const pb=parseFloat(pr.price_bottle)||null;
+    const pct16=c16&&pg?c16/pg:null;
+    const pct20=c20&&pb?c20/pb:null;
+    html=`<div class="live-preview">
+      <div class="live-preview-row"><span class="live-preview-label">Cost/16oz</span><span class="live-preview-value">${fmt$(c16)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Cost/20oz</span><span class="live-preview-value">${fmt$(c20)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Pour Cost % (glass)</span><span class="live-preview-value ${pcClass(pct16,targets.DRAFT)}">${fmtPct(pct16)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Pour Cost % (20oz)</span><span class="live-preview-value ${pcClass(pct20,targets.DRAFT)}">${fmtPct(pct20)}</span></div>
+    </div>`;
+  } else if(p.category==='BOTTLE_CAN'){
+    const ec=getEachCost(cd);
+    const pb=parseFloat(pr.price_bottle)||null;
+    const pct=ec&&pb?ec/pb:null;
+    html=`<div class="live-preview">
+      <div class="live-preview-row"><span class="live-preview-label">Unit Cost</span><span class="live-preview-value">${fmt$(ec)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Pour Cost %</span><span class="live-preview-value ${pcClass(pct,targets.BOTTLE_CAN)}">${fmtPct(pct)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Margin</span><span class="live-preview-value">${ec&&pb?fmt$(pb-ec):'—'}</span></div>
+    </div>`;
+  } else if(p.category==='WINE'){
+    const bc=getWineBottleCost(cd);
+    const ps=parseFloat(document.getElementById('f-wine-pour-size')?.value)||6;
+    const cpg=bc?getWineCostPerGlass(cd,ps):null;
+    const pg=parseFloat(pr.price_glass)||null;
+    const pb=parseFloat(pr.price_bottle)||null;
+    const pctG=cpg&&pg?cpg/pg:null;
+    const pctB=bc&&pb?bc/pb:null;
+    html=`<div class="live-preview">
+      <div class="live-preview-row"><span class="live-preview-label">Bottle Cost</span><span class="live-preview-value">${fmt$(bc)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Cost / Glass (${ps}oz)</span><span class="live-preview-value">${fmt$(cpg)}</span></div>
+      ${pg?`<div class="live-preview-row"><span class="live-preview-label">Pour Cost % (glass)</span><span class="live-preview-value ${pcClass(pctG,targets.WINE_GLASS)}">${fmtPct(pctG)}</span></div>`:''}
+      ${pb?`<div class="live-preview-row"><span class="live-preview-label">Pour Cost % (bottle)</span><span class="live-preview-value ${pcClass(pctB,targets.WINE_BOTTLE)}">${fmtPct(pctB)}</span></div>`:''}
+    </div>`;
+  } else if(p.category==='COCKTAIL'||p.category==='MOCKTAIL'){
+    const tc=getCocktailTotalCost(cd);
+    const pb=parseFloat(pr.price_bottle)||null;
+    const tgt=p.category==='COCKTAIL'?targets.COCKTAIL:targets.MOCKTAIL;
+    const pct=tc&&pb?tc/pb:null;
+    html=`<div class="live-preview">
+      <div class="live-preview-row"><span class="live-preview-label">Total Recipe Cost</span><span class="live-preview-value">${fmt$(tc)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Pour Cost %</span><span class="live-preview-value ${pcClass(pct,tgt)}">${fmtPct(pct)}</span></div>
+      <div class="live-preview-row"><span class="live-preview-label">Margin</span><span class="live-preview-value">${tc&&pb?fmt$(pb-tc):'—'}</span></div>
+    </div>`;
+  }
+
+  const el=document.getElementById('cost-preview');
+  if(el)el.innerHTML=html;
+}
+
+function readEditorFields(){
+  if(!App.editor)return;
+  const p=App.editor.formData;
+  const g=id=>document.getElementById(id);
+  const gv=id=>g(id)?.value||'';
+
+  p.name=gv('f-name');
+  p.category=gv('f-category');
+  p.subcategory=gv('f-subcategory');
+  p.producer=gv('f-producer');
+  p.region=gv('f-region');
+  p.vintage=gv('f-vintage');
+  p.status=gv('f-status');
+  p.menu_notes=gv('f-menu-notes');
+
+  // Pricing
+  if(!p.pricing)p.pricing={};
+  const pg=parseFloat(gv('f-price-glass'));
+  const pb=parseFloat(gv('f-price-bottle'));
+  p.pricing.price_glass=isNaN(pg)||!g('f-price-glass')?null:pg;
+  p.pricing.price_bottle=isNaN(pb)?null:pb;
+  if(g('f-price-label'))p.pricing.price_bottle_label=gv('f-price-label')||'Bottle';
+
+  // Cost data
+  const cd=p.cost_data||{};
+  if(p.category==='DRAFT'){
+    cd.purchase_unit='KEG';
+    cd.keg_size_gallons=parseFloat(gv('f-keg-size'))||15.5;
+    cd.keg_cost=parseFloat(gv('f-keg-cost'))||null;
+    cd.pour_size_oz=parseFloat(gv('f-pour-size'))||16;
+  } else if(p.category==='BOTTLE_CAN'){
+    if(cd.purchase_unit==='CASE'){
+      cd.case_cost=parseFloat(gv('f-case-cost'))||null;
+      cd.units_per_case=parseFloat(gv('f-units-per-case'))||null;
+      cd.each_cost=null;
+    } else {
+      cd.each_cost=parseFloat(gv('f-each-cost'))||null;
+      cd.case_cost=null;cd.units_per_case=null;
+    }
+  } else if(p.category==='WINE'){
+    if(cd.purchase_unit==='CASE'){
+      cd.case_cost=parseFloat(gv('f-case-cost'))||null;
+      cd.units_per_case=parseFloat(gv('f-units-per-case'))||12;
+      cd.bottle_cost=null;
+    } else {
+      cd.bottle_cost=parseFloat(gv('f-bottle-cost'))||null;
+      cd.case_cost=null;
+    }
+    cd.pour_size_oz=parseFloat(gv('f-wine-pour-size'))||6;
+  }
+  p.cost_data=cd;
+}
+
+function attachEditorEvents(){
+  const modal=document.getElementById('modal-inner');
+  if(!modal)return;
+
+  modal.addEventListener('input',e=>{
+    // Sync ingredient fields
+    if(e.target.classList.contains('ing-field')){
+      const idx=parseInt(e.target.dataset.ingIdx);
+      const field=e.target.dataset.ingField;
+      const p=App.editor.formData;
+      if(!p.cost_data.ingredients)p.cost_data.ingredients=[];
+      while(p.cost_data.ingredients.length<=idx)p.cost_data.ingredients.push({ingredient_name:'',quantity_oz:0,bottle_size_ml:750,bottle_cost:0});
+      const ing=p.cost_data.ingredients[idx];
+      if(field==='ingredient_name')ing.ingredient_name=e.target.value;
+      else if(field==='quantity_oz')ing.quantity_oz=parseFloat(e.target.value)||0;
+      else if(field==='bottle_size_ml')ing.bottle_size_ml=parseFloat(e.target.value)||750;
+      else if(field==='bottle_cost')ing.bottle_cost=parseFloat(e.target.value)||0;
+      // Update line cost display
+      const lc=getIngredientLineCost(ing);
+      const lcEl=document.getElementById(`ing-lc-${idx}`);
+      if(lcEl)lcEl.textContent=lc!=null?'$'+lc.toFixed(2):'—';
+    }
+    // Sync case cost calc
+    if(e.target.id==='f-case-cost'||e.target.id==='f-units-per-case'){
+      const cc=parseFloat(document.getElementById('f-case-cost')?.value);
+      const uc=parseFloat(document.getElementById('f-units-per-case')?.value);
+      const calc=document.getElementById('f-each-cost-calc');
+      if(calc&&cc&&uc)calc.value='$'+(cc/uc).toFixed(2);
+      else if(calc)calc.value='';
+    }
+    readEditorFields();
+    updateLivePreview();
+  });
+
+  modal.addEventListener('change',e=>{
+    if(e.target.id==='f-category'){
+      const p=App.editor.formData;
+      const newCat=e.target.value;
+      p.category=newCat;
+      // Reset cost_data for new category
+      if(newCat==='DRAFT')p.cost_data={purchase_unit:'KEG',keg_size_gallons:15.5,keg_cost:null,pour_size_oz:16};
+      else if(newCat==='BOTTLE_CAN')p.cost_data={purchase_unit:'CASE',case_cost:null,units_per_case:null,each_cost:null};
+      else if(newCat==='WINE')p.cost_data={purchase_unit:'CASE',case_cost:null,units_per_case:12,bottle_cost:null,pour_size_oz:6};
+      else p.cost_data={ingredients:[]};
+      // Reset pricing
+      if(newCat==='COCKTAIL'||newCat==='MOCKTAIL')p.pricing.price_bottle_label='Bottle';
+      renderEditorModal();
+      return;
+    }
+    readEditorFields();
+    updateLivePreview();
+  });
+
+  modal.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-unit-mode]');
+    if(btn){
+      const p=App.editor.formData;
+      p.cost_data.purchase_unit=btn.dataset.unitMode;
+      // Re-render modal
+      const body=document.getElementById('editor-body');
+      if(body){body.innerHTML=buildEditorBody(p);if(typeof lucide!=='undefined')lucide.createIcons();attachEditorEvents();}
+      return;
+    }
+    if(e.target.id==='add-ingredient-btn'||e.target.closest('#add-ingredient-btn')){
+      const p=App.editor.formData;
+      if(!p.cost_data.ingredients)p.cost_data.ingredients=[];
+      p.cost_data.ingredients.push({ingredient_name:'',quantity_oz:0,bottle_size_ml:750,bottle_cost:0});
+      const list=document.getElementById('ingredient-list');
+      if(list){
+        const idx=p.cost_data.ingredients.length-1;
+        list.insertAdjacentHTML('beforeend',buildIngRow(p.cost_data.ingredients[idx],idx));
+        if(typeof lucide!=='undefined')lucide.createIcons();
+      }
+      return;
+    }
+    const delBtn=e.target.closest('[data-action="del-ingredient"]');
+    if(delBtn){
+      const idx=parseInt(delBtn.dataset.ingIdx);
+      const p=App.editor.formData;
+      p.cost_data.ingredients.splice(idx,1);
+      const body=document.getElementById('editor-body');
+      if(body){body.innerHTML=buildEditorBody(p);if(typeof lucide!=='undefined')lucide.createIcons();attachEditorEvents();}
+      return;
+    }
+    if(e.target.id==='editor-save'){
+      saveEditorItem();
+      return;
+    }
+    if(e.target.id==='editor-cancel'||e.target.id==='modal-close-btn'){
+      closeItemEditor();
+    }
+  });
+}
+
+function saveEditorItem(){
+  readEditorFields();
+  const p=App.editor.formData;
+
+  // Validate
+  if(!p.name.trim()){alert('Name is required.');return;}
+  if(!p.category){alert('Category is required.');return;}
+  if(p.pricing.price_glass!==null&&p.pricing.price_glass<=0){alert('Glass price must be a positive number.');return;}
+  if(p.pricing.price_bottle!==null&&p.pricing.price_bottle<=0){alert('Bottle price must be a positive number.');return;}
+
+  p.last_modified=new Date().toISOString();
+
+  const products=getProducts();
+  if(App.editor.productId){
+    const idx=products.findIndex(x=>x.id===App.editor.productId);
+    if(idx>=0)products[idx]=p;
+  } else {
+    products.push(p);
+  }
+  saveProducts(products);
+  closeItemEditor();
+  renderScreen();
+}
+
+// ─── COST ANALYSIS ────────────────────────────────────────────────────────────
+function buildCostAnalysis(){
+  const products=getProducts();
+  const settings=getSettings();
+  const targets=settings.targets;
+  const f=App.costFilter;
+  const s=App.costSort;
+
+  const active=products.filter(p=>p.status==='ACTIVE'&&hasCostData(p));
+
+  // Build rows for analysis — wine can have up to 2 rows
+  let rows=[];
+  for(const p of active){
+    if(f.category&&p.category!==f.category)continue;
+    const pc=calcPourCosts(p);
+
+    if(p.category==='WINE'){
+      if(p.pricing.price_glass&&pc.glass!=null){
+        rows.push({product:p,type:'glass',pct:pc.glass,target:targets.WINE_GLASS,price:p.pricing.price_glass,cost:getWineCostPerGlass(p.cost_data,settings.pour_sizes.wine_glass_oz||6),label:'Glass'});
+      }
+      if(p.pricing.price_bottle&&pc.bottle!=null){
+        rows.push({product:p,type:'bottle',pct:pc.bottle,target:targets.WINE_BOTTLE,price:p.pricing.price_bottle,cost:getWineBottleCost(p.cost_data),label:'Bottle'});
+      }
+    } else if(p.category==='DRAFT'){
+      const cpo=getDraftCostPerOz(p.cost_data);
+      if(p.pricing.price_glass&&pc.glass!=null)rows.push({product:p,type:'glass',pct:pc.glass,target:targets.DRAFT,price:p.pricing.price_glass,cost:cpo?cpo*16:null,label:'16oz'});
+      if(p.pricing.price_bottle&&pc.bottle!=null)rows.push({product:p,type:'bottle',pct:pc.bottle,target:targets.DRAFT,price:p.pricing.price_bottle,cost:cpo?cpo*20:null,label:'20oz'});
+    } else if(p.category==='BOTTLE_CAN'){
+      rows.push({product:p,type:'bottle',pct:pc.bottle,target:targets.BOTTLE_CAN,price:p.pricing.price_bottle,cost:getEachCost(p.cost_data),label:'Each'});
+    } else {
+      const tgt=p.category==='COCKTAIL'?targets.COCKTAIL:targets.MOCKTAIL;
+      rows.push({product:p,type:'bottle',pct:pc.bottle,target:tgt,price:p.pricing.price_bottle,cost:getCocktailTotalCost(p.cost_data),label:'Pour'});
+    }
+  }
+
+  // Sort
+  rows.sort((a,b)=>{
+    const d=s.dir==='asc'?1:-1;
+    let av,bv;
+    if(s.col==='pour_cost_pct'){av=a.pct??-1;bv=b.pct??-1;}
+    else if(s.col==='name'){av=a.product.name.toLowerCase();bv=b.product.name.toLowerCase();}
+    else if(s.col==='price'){av=a.price??0;bv=b.price??0;}
+    else if(s.col==='margin'){av=(a.price??0)-(a.cost??0);bv=(b.price??0)-(b.cost??0);}
+    else if(s.col==='vs_target'){av=(a.pct??0)-a.target;bv=(b.pct??0)-b.target;}
+    else{av=a.pct??-1;bv=b.pct??-1;}
+    return av<bv?-d:av>bv?d:0;
+  });
+
+  function sortHdr(col,label){
+    const active=s.col===col;
+    const cls=active?(s.dir==='asc'?'sort-asc':'sort-desc'):'';
+    return`<th class="sortable ${cls}" data-cost-sort="${col}">${label}<span class="sort-icon"></span></th>`;
+  }
+
+  let tableRows='';
+  if(!rows.length){
+    tableRows=`<tr><td colspan="7"><div class="empty-state"><h3>No items with cost data</h3><p>Add cost data in Menu Manager to see profitability analysis.</p></div></td></tr>`;
+  } else {
+    for(const r of rows){
+      const p=r.product;
+      const margin=r.price!=null&&r.cost!=null?r.price-r.cost:null;
+      const delta=r.pct!=null?r.pct-r.target:null;
+      tableRows+=`<tr>
+        <td class="td-name">${esc(p.name)}</td>
+        <td class="td-muted">${CATEGORY_LABELS[p.category]} <span style="font-size:11px;color:#94a3b8">${r.label}</span></td>
+        <td>${fmt$(r.price)}</td>
+        <td>${fmt$(r.cost)}</td>
+        <td class="${pcClass(r.pct,r.target)}">${fmtPct(r.pct)}</td>
+        <td>${fmt$(margin)}</td>
+        <td class="${delta!=null?(delta>0.05?'pc-bad':delta>0?'pc-warn':'pc-good'):'pc-na'}">${fmtDelta(delta)}</td>
+      </tr>`;
+    }
+  }
+
+  const catOptions=CATEGORIES.map(c=>`<option value="${c}" ${f.category===c?'selected':''}>${CATEGORY_LABELS[c]}</option>`).join('');
+
+  return`<div>
+    <div class="section-header">
+      <div><div class="section-title">Cost Analysis</div><div class="section-sub">${rows.length} active items with cost data</div></div>
+      <button class="btn btn-ghost" id="set-targets-btn"><i data-lucide="settings" style="width:14px;height:14px"></i> Set Targets</button>
+    </div>
+    <div class="filters-bar">
+      <select id="cost-filter-category"><option value="">All Categories</option>${catOptions}</select>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            ${sortHdr('name','Name')}
+            <th>Category</th>
+            ${sortHdr('price','Price')}
+            <th>Cost</th>
+            ${sortHdr('pour_cost_pct','Pour Cost %')}
+            ${sortHdr('margin','Margin')}
+            ${sortHdr('vs_target','vs. Target')}
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── TARGETS MODAL ───────────────────────────────────────────────────────────
+function openTargetsModal(){
+  const settings=getSettings();
+  const t=settings.targets;
+  const rows=[
+    {key:'DRAFT',label:'Draft Beer'},
+    {key:'BOTTLE_CAN',label:'Bottle / Can'},
+    {key:'COCKTAIL',label:'Cocktails'},
+    {key:'MOCKTAIL',label:'Mocktails'},
+    {key:'WINE_GLASS',label:'Wine (Glass)'},
+    {key:'WINE_BOTTLE',label:'Wine (Bottle)'},
+  ];
+  const rowsHtml=rows.map(r=>`<div class="target-row">
+    <label>${r.label}</label>
+    <input type="number" min="0" max="100" step="0.1" data-target-key="${r.key}" value="${((t[r.key]||0)*100).toFixed(1)}" style="width:80px"> <span style="font-size:13px;color:#64748b">%</span>
+  </div>`).join('');
+
+  document.getElementById('modal-inner').innerHTML=`
+    <div class="modal-header">
+      <div class="modal-title">Pour Cost Targets</div>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#64748b;margin-bottom:16px">Set target pour cost percentages per category. Items over target will be highlighted in the Cost Analysis.</p>
+      ${rowsHtml}
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="targets-cancel">Cancel</button>
+      <button class="btn btn-primary" id="targets-save">Save Targets</button>
+    </div>`;
+
+  document.getElementById('modal-overlay').classList.remove('hidden');
+
+  document.getElementById('modal-inner').addEventListener('click',e=>{
+    if(e.target.id==='targets-save'){
+      const settings=getSettings();
+      document.querySelectorAll('[data-target-key]').forEach(inp=>{
+        settings.targets[inp.dataset.targetKey]=parseFloat(inp.value)/100||0;
+      });
+      saveSettings(settings);
+      closeItemEditor();
+      renderScreen();
+    }
+    if(e.target.id==='targets-cancel'||e.target.id==='modal-close-btn')closeItemEditor();
+  });
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+function buildSettings(){
+  const settings=getSettings();
+  const t=settings.targets;
+  const ps=settings.pour_sizes;
+
+  const targetRows=[
+    {key:'DRAFT',label:'Draft Beer'},
+    {key:'BOTTLE_CAN',label:'Bottle / Can'},
+    {key:'COCKTAIL',label:'Cocktails'},
+    {key:'MOCKTAIL',label:'Mocktails'},
+    {key:'WINE_GLASS',label:'Wine (Glass)'},
+    {key:'WINE_BOTTLE',label:'Wine (Bottle)'},
+  ].map(r=>`<div class="target-row">
+    <label>${r.label}</label>
+    <div style="display:flex;align-items:center;gap:6px">
+      <input type="number" min="0" max="100" step="0.1" data-target-key="${r.key}" value="${((t[r.key]||0)*100).toFixed(1)}" style="width:70px">
+      <span style="font-size:13px;color:#64748b">%</span>
+    </div>
+  </div>`).join('');
+
+  return`<div>
+    <div class="section-header">
+      <div><div class="section-title">Settings</div></div>
+    </div>
+    <div class="settings-grid">
+      <div class="settings-section">
+        <h3>Pour Cost Targets</h3>
+        ${targetRows}
+        <button class="btn btn-primary btn-sm" id="save-targets-btn" style="margin-top:12px">Save Targets</button>
+      </div>
+      <div class="settings-section">
+        <h3>Default Pour Sizes</h3>
+        <div class="target-row"><label>Draft Glass Pour (oz)</label><input type="number" id="pour-draft" min="1" max="32" step="0.5" value="${ps.draft_oz||16}" style="width:70px"></div>
+        <div class="target-row"><label>Wine Glass Pour (oz)</label><input type="number" id="pour-wine" min="1" max="16" step="0.5" value="${ps.wine_glass_oz||6}" style="width:70px"></div>
+        <button class="btn btn-primary btn-sm" id="save-pours-btn" style="margin-top:12px">Save Pour Sizes</button>
+      </div>
+      <div class="settings-section">
+        <h3>Data Export &amp; Import</h3>
+        <p style="font-size:13px;color:#64748b;margin-bottom:14px">Download all beverage data as a JSON backup file, or restore from a previous backup.</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-ghost" id="export-btn"><i data-lucide="download" style="width:14px;height:14px"></i> Export Data</button>
+          <label class="btn btn-ghost" style="cursor:pointer"><i data-lucide="upload" style="width:14px;height:14px"></i> Import Data<input type="file" id="import-input" accept=".json" style="display:none"></label>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>Danger Zone</h3>
+        <p style="font-size:13px;color:#64748b;margin-bottom:14px">Permanently clear all products and settings. This cannot be undone.</p>
+        <button class="btn btn-danger" id="clear-data-btn">Clear All Data</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── EVENT HANDLERS ──────────────────────────────────────────────────────────
+function attachScreenEvents(){
+  const content=document.getElementById('content');
+  if(!content)return;
+
+  // Dashboard clicks
+  content.addEventListener('click',e=>{
+    // Category card nav
+    const card=e.target.closest('[data-dash-nav]');
+    if(card){
+      App.costFilter.category=card.dataset.dashNav||'';
+      navigate('cost');
+      return;
+    }
+    // Missing cost alert
+    if(e.target.closest('#missing-cost-alert')){
+      App.menuFilter.missingCostOnly=true;
+      App.menuFilter.status='';
+      navigate('menu');
+      return;
+    }
+    // Menu manager actions
+    const actionEl=e.target.closest('[data-action]');
+    if(actionEl){
+      const action=actionEl.dataset.action;
+      const id=actionEl.dataset.id;
+      if(action==='edit'){openItemEditor(id);return;}
+      if(action==='eighty-six'){
+        if(confirm('Set this item to 86D? It will be hidden from active menus.')){
+          const products=getProducts();
+          const p=products.find(x=>x.id===id);
+          if(p){p.status='86D';p.last_modified=new Date().toISOString();saveProducts(products);renderScreen();}
+        }
+        return;
+      }
+      if(action==='activate'){
+        const products=getProducts();
+        const p=products.find(x=>x.id===id);
+        if(p){p.status='ACTIVE';p.last_modified=new Date().toISOString();saveProducts(products);renderScreen();}
+        return;
+      }
+      if(action==='new-item'){openItemEditor(null);return;}
+    }
+
+    // Sort headers - menu
+    const sortTh=e.target.closest('[data-sort]');
+    if(sortTh){
+      const col=sortTh.dataset.sort;
+      if(App.menuSort.col===col)App.menuSort.dir=App.menuSort.dir==='asc'?'desc':'asc';
+      else{App.menuSort.col=col;App.menuSort.dir='asc';}
+      renderScreen();
+      return;
+    }
+
+    // Sort headers - cost
+    const costSortTh=e.target.closest('[data-cost-sort]');
+    if(costSortTh){
+      const col=costSortTh.dataset.costSort;
+      if(App.costSort.col===col)App.costSort.dir=App.costSort.dir==='asc'?'desc':'asc';
+      else{App.costSort.col=col;App.costSort.dir='asc';}
+      renderScreen();
+      return;
+    }
+
+    // Set targets btn
+    if(e.target.id==='set-targets-btn'||e.target.closest('#set-targets-btn')){
+      openTargetsModal();
+      return;
+    }
+
+    // Settings buttons
+    if(e.target.id==='save-targets-btn'){
+      const settings=getSettings();
+      content.querySelectorAll('[data-target-key]').forEach(inp=>{
+        settings.targets[inp.dataset.targetKey]=parseFloat(inp.value)/100||0;
+      });
+      saveSettings(settings);
+      showToast('Targets saved!');
+      return;
+    }
+    if(e.target.id==='save-pours-btn'){
+      const settings=getSettings();
+      settings.pour_sizes.draft_oz=parseFloat(document.getElementById('pour-draft')?.value)||16;
+      settings.pour_sizes.wine_glass_oz=parseFloat(document.getElementById('pour-wine')?.value)||6;
+      saveSettings(settings);
+      showToast('Pour sizes saved!');
+      return;
+    }
+    if(e.target.id==='export-btn'){
+      exportData();return;
+    }
+    if(e.target.id==='clear-data-btn'){
+      if(confirm('This will permanently delete all products and settings. Are you sure?')){
+        if(confirm('Last chance — this cannot be undone. Delete everything?')){
+          localStorage.removeItem('mbm_products');
+          localStorage.removeItem('mbm_settings');
+          localStorage.removeItem('mbm_last_updated');
+          localStorage.removeItem('mbm_seeded');
+          initApp();
+        }
+      }
+      return;
+    }
+
+    // Clear missing cost filter
+    if(e.target.id==='clear-missing-filter'){
+      App.menuFilter.missingCostOnly=false;
+      renderScreen();
+      return;
+    }
+  });
+
+  // Filter changes
+  content.addEventListener('change',e=>{
+    if(e.target.id==='filter-category'){App.menuFilter.category=e.target.value;renderScreen();return;}
+    if(e.target.id==='filter-status'){App.menuFilter.status=e.target.value;renderScreen();return;}
+    if(e.target.id==='filter-subcategory'){App.menuFilter.subcategory=e.target.value;renderScreen();return;}
+    if(e.target.id==='cost-filter-category'){App.costFilter.category=e.target.value;renderScreen();return;}
+    if(e.target.id==='import-input'){importData(e.target.files[0]);return;}
+  });
+}
+
+// Global modal overlay close
+document.getElementById('modal-overlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal-overlay'))closeItemEditor();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!document.getElementById('modal-overlay').classList.contains('hidden'))closeItemEditor();
+});
+document.querySelectorAll('[data-nav]').forEach(btn=>{
+  btn.addEventListener('click',()=>navigate(btn.dataset.nav));
+});
+
+// ─── EXPORT / IMPORT ─────────────────────────────────────────────────────────
+function exportData(){
+  const data={products:getProducts(),settings:getSettings(),exported:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+  a.href=URL.createObjectURL(blob);
+  a.download=`matchplay_beverage_backup_${date}.json`;
+  a.click();
+}
+function importData(file){
+  if(!file)return;
+  if(!confirm('This will overwrite all current data with the backup. Continue?'))return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(data.products)localStorage.setItem('mbm_products',JSON.stringify(data.products));
+      if(data.settings)localStorage.setItem('mbm_settings',JSON.stringify(data.settings));
+      localStorage.setItem('mbm_last_updated',new Date().toISOString());
+      showToast('Data imported successfully!');
+      renderScreen();
+    }catch{alert('Invalid backup file.');}
+  };
+  reader.readAsText(file);
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:24px;right:24px;background:#1e293b;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;transition:opacity .3s;';document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._timer);t._timer=setTimeout(()=>t.style.opacity='0',2500);
+}
+
+// ─── SEED DATA ────────────────────────────────────────────────────────────────
+function createProduct(overrides){
+  return{
+    id:genId(),name:'',category:'DRAFT',subcategory:'',producer:'',region:'',vintage:'',
+    status:'ACTIVE',menu_notes:'',
+    pricing:{price_glass:null,price_bottle:null,price_bottle_label:'Bottle'},
+    cost_data:{},
+    last_modified:new Date().toISOString(),
+    ...overrides
+  };
+}
+
+function getSeedProducts(){
+  const d=(name,sub,producer,region,pg,pb,status='ACTIVE')=>createProduct({
+    name,category:'DRAFT',subcategory:sub,producer,region,status,
+    pricing:{price_glass:pg,price_bottle:pb,price_bottle_label:'20oz'},
+    cost_data:{purchase_unit:'KEG',keg_size_gallons:null,keg_cost:null,pour_size_oz:16}
+  });
+  const bc=(name,sub,producer,region,price,status='ACTIVE')=>createProduct({
+    name,category:'BOTTLE_CAN',subcategory:sub,producer,region,status,
+    pricing:{price_glass:null,price_bottle:price,price_bottle_label:'Bottle'},
+    cost_data:{purchase_unit:'CASE',case_cost:null,units_per_case:null,each_cost:null}
+  });
+  const ck=(name,producer,region,price,status='ACTIVE')=>createProduct({
+    name,category:'COCKTAIL',subcategory:'',producer,region,status,
+    pricing:{price_glass:null,price_bottle:price,price_bottle_label:'Glass'},
+    cost_data:{ingredients:[]}
+  });
+  const mk=(name,price,status='ACTIVE')=>createProduct({
+    name,category:'MOCKTAIL',subcategory:'',producer:'',region:'',status,
+    pricing:{price_glass:null,price_bottle:price,price_bottle_label:'Glass'},
+    cost_data:{ingredients:[]}
+  });
+  const wBTG=(name,sub,producer,region,pg,pb,status='ACTIVE',vintage='')=>createProduct({
+    name,category:'WINE',subcategory:sub,producer,region,vintage,status,
+    pricing:{price_glass:pg,price_bottle:pb,price_bottle_label:'Bottle'},
+    cost_data:{purchase_unit:'CASE',case_cost:null,units_per_case:12,bottle_cost:null,pour_size_oz:6}
+  });
+  const wBTB=(name,sub,producer,region,pb,status='ACTIVE',vintage='')=>createProduct({
+    name,category:'WINE',subcategory:sub,producer,region,vintage,status,
+    pricing:{price_glass:null,price_bottle:pb,price_bottle_label:'Bottle'},
+    cost_data:{purchase_unit:'CASE',case_cost:null,units_per_case:12,bottle_cost:null,pour_size_oz:6}
+  });
+
+  return[
+    // DRAFT
+    d('Farmers Light Lager','Lager','Farmers','California',9,11),
+    d('Ruekller Pilsner','Pilsner','The Bruery','California',9,11),
+    d('Flow West Coast Pale Ale','Pale Ale','Almanac','California',9,11),
+    d('Racer 5 IPA','IPA','Bear Republic','California',9,11),
+    d('Pliny the Elder DIPA','DIPA','Russian River','California',9,11),
+    d('Dark Beer / Stout','Stout','','',9,11,'DRAFT'),
+    d('Mighty Dry Cider','Cider','Golden State Cider','California',9,11),
+
+    // BOTTLE & CAN
+    bc('Sierra Nevada Pale Ale','Domestic','Sierra Nevada','California',7),
+    bc('Coors Light','Domestic','Coors','Colorado',7),
+    bc('Stella Artois','Imported','AB InBev','Belgium',7),
+    bc('NUTRL Black Cherry Seltzer','Seltzer','NUTRL','USA',7),
+    bc('NUTRL Lime Seltzer','Seltzer','NUTRL','USA',7),
+    bc('NUTRL Orange Seltzer','Seltzer','NUTRL','USA',7),
+    bc('NUTRL Watermelon Seltzer','Seltzer','NUTRL','USA',7),
+    bc('Athletic Brewing Run Wild IPA','NA Beer','Athletic Brewing','Connecticut',7),
+    bc('Athletic Brewing All Out Stout','NA Beer','Athletic Brewing','Connecticut',7),
+
+    // COCKTAILS
+    ck('The DeGroff','Various','California',19),
+    ck('Little Mexico','Various','Mexico',19),
+    ck('From Manhattan to Paris','Various','France',19),
+    ck('Barrel Aged Pecan Old Fashioned','Bulleit / Various','Kentucky',19),
+    ck('Sour Cherry Margarita','Don Fulano / Various','Mexico',19),
+    ck('Limoncello Collins','Barr Hill / Housemade','Vermont',19),
+    ck('Blueberry Lavender Spritz','Chandon / Aperol','California',19),
+    ck('Provençal Spritz','St Germain / Various','France',19),
+
+    // MOCKTAILS
+    mk('Blood Orange Martini',12),
+    mk('Strawberry Lime Sparkling',12),
+    mk('Watermelon Cucumber Crush',12),
+
+    // WINE BTG — Sparkling
+    wBTG('Goldeneye Brut Rosé','Sparkling','Goldeneye','Anderson Valley, CA',18,90),
+    wBTG('Chandon "By the Bay" Brut','Sparkling','Chandon','Napa Valley, CA',19,95),
+    wBTG('Mumm Napa Brut Cordon','Sparkling','Mumm Napa','Napa Valley, CA',21,105),
+    // Chardonnay
+    wBTG('Bravium Chardonnay','Chardonnay','Bravium','Mendocino, CA',18,90),
+    wBTG('Benziger "Running Wild" Chardonnay','Chardonnay','Benziger','Sonoma, CA',20,100),
+    wBTG('Twenty Three Dollar Napa Chardonnay','Chardonnay','TBD','Napa Valley, CA',23,115,'DRAFT'),
+    // Sauvignon Blanc
+    wBTG('Honig Sauvignon Blanc','Sauvignon Blanc','Honig','Napa Valley, CA',15,75),
+    wBTG('Ink Grade Sauvignon Blanc','Sauvignon Blanc','Ink Grade','Napa Valley, CA',22,110),
+    // Rosé
+    wBTG('TBD Rosé','Rosé','TBD','',16,80,'DRAFT'),
+    // Pinot Noir
+    wBTG('TBD Pinot Noir','Pinot Noir','TBD','',19,95,'DRAFT'),
+    wBTG('Ken Wright Pinot Noir','Pinot Noir','Ken Wright','Willamette Valley, OR',17,85),
+    // Cabernet Sauvignon
+    wBTG('Beringer Knights Valley Cabernet','Cabernet Sauvignon','Beringer','Sonoma, CA',15,75),
+    wBTG('Alexander Valley Vineyards Cabernet','Cabernet Sauvignon','Alexander Valley Vineyards','Sonoma, CA',17,85),
+    wBTG('Gundlach Bundschu Cabernet','Cabernet Sauvignon','Gundlach Bundschu','Sonoma, CA',22,110),
+
+    // WINE BTB — Champagne
+    wBTB('Moët & Chandon Impérial Brut','Champagne','Moët & Chandon','Champagne, France',95),
+    wBTB('Veuve Clicquot Yellow Label Brut','Champagne','Veuve Clicquot','Champagne, France',120),
+    // Sparkling Bottle-Only
+    wBTB('Schramsberg Blanc de Blancs','Sparkling','Schramsberg','North Coast, CA',75),
+    wBTB('Sixty Dollar Prosecco','Sparkling','TBD','Italy',60,'DRAFT'),
+    // Sauvignon Blanc Bottle-Only
+    wBTB('Cakebread Sauvignon Blanc','Sauvignon Blanc','Cakebread Cellars','Napa Valley, CA',75),
+    wBTB('Sixty Dollar NZ Sauvignon Blanc','Sauvignon Blanc','TBD','New Zealand',60,'DRAFT'),
+    // Chardonnay Domestic
+    wBTB('Rombauer Carneros Chardonnay','Chardonnay','Rombauer','Napa Valley, CA',85),
+    wBTB("Stag's Leap Karia Chardonnay",'Chardonnay',"Stag's Leap Wine Cellars",'Napa Valley, CA',90),
+    // Chardonnay Burgundy
+    wBTB('Eighty Dollar Village White Burgundy','Chardonnay','TBD','Burgundy, France',80,'DRAFT'),
+    wBTB('Olivier Leflaive Les Sétilles','Chardonnay','Olivier Leflaive','Burgundy, France',70),
+    // Rosé Bottle-Only
+    wBTB('Whispering Angel Provence Rosé','Rosé','Château d\'Esclans','Provence, France',65),
+    wBTB('Miraval Provence Rosé','Rosé','Miraval','Provence, France',58),
+    // Pinot Noir Domestic
+    wBTB('Meiomi Pinot Noir','Pinot Noir','Meiomi','California',55),
+    wBTB('Belle Glos Dairyman Pinot Noir','Pinot Noir','Belle Glos','Santa Maria Valley, CA',85),
+    // Pinot Noir Burgundy
+    wBTB('Eighty Dollar Village Red Burgundy','Pinot Noir','TBD','Burgundy, France',80,'DRAFT'),
+    wBTB('Louis Jadot Gevrey-Chambertin','Pinot Noir','Louis Jadot','Burgundy, France',130),
+    // Cabernet Sauvignon Bottle-Only
+    wBTB('Jordan Alexander Valley Cabernet','Cabernet Sauvignon','Jordan','Sonoma, CA',120),
+    wBTB("Stag's Leap Artemis Cabernet",'Cabernet Sauvignon',"Stag's Leap Wine Cellars",'Napa Valley, CA',105),
+    wBTB('Silver Oak Alexander Valley Cabernet','Cabernet Sauvignon','Silver Oak','Sonoma, CA',135),
+    wBTB('One-Fifty Dollar Napa Cab','Cabernet Sauvignon','TBD','Napa Valley, CA',150,'DRAFT'),
+  ];
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function initApp(){
+  // Seed on first load
+  if(!localStorage.getItem('mbm_seeded')){
+    const products=getSeedProducts();
+    saveProducts(products);
+    localStorage.setItem('mbm_seeded','1');
+  }
+  navigate('dashboard');
+}
+
+initApp();
+</script>
+</body>
+</html>
